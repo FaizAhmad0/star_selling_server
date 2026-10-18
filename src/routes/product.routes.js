@@ -34,7 +34,7 @@ router.get("/", asyncHandler(async (req, res) => {
   const sort = { newest: { createdAt: -1, _id: 1 }, name: { title: 1, _id: 1 }, "price-asc": { price: 1, _id: 1 }, "price-desc": { price: -1, _id: 1 } }[q.sort];
   pipeline.push({ $facet: { total: [{ $count: "count" }], products: [{ $sort: sort }, { $skip: (q.page - 1) * 24 }, { $limit: 24 }, { $project: {
     title: 1, shortDescription: 1, longDescription: 1, bulletPoints: 1, materials: 1, packageContents: 1, category: { _id: 1, name: 1 }, price: 1,
-    colors: { _id: 1, color: 1, images: 1 }, variants: { _id: 1, colorId: 1, size: 1, sku: 1, stock: 1, estimatedSellingPrice: 1 },
+    colors: { _id: 1, color: 1, images: 1 }, variants: { _id: 1, colorId: 1, size: 1, sku: 1, stock: 1, estimatedCostPrice: 1, estimatedSellingPrice: 1, estimatedCostPriceOOI: 1, estimatedSalePriceOOI: 1 },
   } }] } });
   const [result, categories, colors, sizes, banners] = await Promise.all([
     Product.aggregate(pipeline), Category.find().select("name").sort({ name: 1 }).lean(), ProductColor.distinct("color"), ProductVariant.distinct("size"),
