@@ -8,7 +8,7 @@ import { sendSuccess } from "../utils/response.js";
 
 const router = Router();
 const id = z.string().regex(/^[a-f\d]{24}$/i).optional();
-const schema = z.object({ category: id, product: id, search: z.string().trim().max(150).optional(), color: z.string().trim().max(80).optional(), size: z.string().trim().max(40).optional(), sort: z.enum(["newest", "name", "price-asc", "price-desc"]).default("newest"), page: z.coerce.number().int().min(1).max(100000).default(1) });
+const schema = z.object({ category: id, product: id, search: z.string().trim().max(150).optional(), color: z.string().trim().max(80).optional(), size: z.string().trim().max(40).optional(), sort: z.enum(["newest", "name", "price-asc", "price-desc"]).default("newest"), page: z.coerce.number().int().min(1).max(100000).default(1), limit: z.coerce.number().int().min(1).max(24).default(24) });
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 router.get("/", asyncHandler(async (req, res) => {
@@ -32,7 +32,7 @@ router.get("/", asyncHandler(async (req, res) => {
   if (q.color || q.size) pipeline.push({ $match: { ...(q.color ? { "colors.0": { $exists: true } } : {}), ...(q.size ? { "variants.0": { $exists: true } } : {}) } });
   pipeline.push({ $set: { price: { $min: "$variants.estimatedSellingPrice" } } });
   const sort = { newest: { createdAt: -1, _id: 1 }, name: { title: 1, _id: 1 }, "price-asc": { price: 1, _id: 1 }, "price-desc": { price: -1, _id: 1 } }[q.sort];
-  pipeline.push({ $facet: { total: [{ $count: "count" }], products: [{ $sort: sort }, { $skip: (q.page - 1) * 24 }, { $limit: 24 }, { $project: {
+  pipeline.push({ $facet: { total: [{ $count: "count" }], products: [{ $sort: sort }, { $skip: (q.page - 1) * q.limit }, { $limit: q.limit }, { $project: {
     title: 1, shortDescription: 1, longDescription: 1, bulletPoints: 1, materials: 1, packageContents: 1, category: { _id: 1, name: 1 }, price: 1,
     colors: { _id: 1, color: 1, images: 1 }, variants: { _id: 1, colorId: 1, size: 1, sku: 1, stock: 1, estimatedCostPrice: 1, estimatedSellingPrice: 1, estimatedCostPriceOOI: 1, estimatedSalePriceOOI: 1 },
   } }] } });
@@ -40,6 +40,6 @@ router.get("/", asyncHandler(async (req, res) => {
     Product.aggregate(pipeline), Category.find().select("name").sort({ name: 1 }).lean(), ProductColor.distinct("color"), ProductVariant.distinct("size"),
     ProductColor.find({ "images.0": { $exists: true } }).select("images productId").sort({ createdAt: -1 }).limit(5).lean(),
   ]);
-  sendSuccess(res, { data: { products: result[0].products, total: result[0].total[0]?.count ?? 0, page: q.page, pageSize: 24, categories, colors: colors.sort(), sizes: sizes.sort(), banners: banners.map((b) => ({ image: b.images[0], product: b.productId })) } });
+  sendSuccess(res, { data: { products: result[0].products, total: result[0].total[0]?.count ?? 0, page: q.page, pageSize: q.limit, categories, colors: colors.sort(), sizes: sizes.sort(), banners: banners.map((b) => ({ image: b.images[0], product: b.productId })) } });
 }));
 export default router;
