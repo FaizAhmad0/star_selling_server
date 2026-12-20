@@ -23,6 +23,7 @@ app.use(cookieParser());
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+// health route
 app.get("/api/v1/health", async (req, res) => {
   res.status(200).json({
     success: true,
