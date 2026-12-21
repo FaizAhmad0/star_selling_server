@@ -32,7 +32,6 @@ app.get("/api/v1/health", async (req, res) => {
   });
 });
 
-// all routes that req csrf middleware
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/users", csrfProtection, userRoutes);
