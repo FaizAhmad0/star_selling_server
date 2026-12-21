@@ -14,6 +14,7 @@ import { csrfProtection } from "./middlewares/csrf.middleware.js";
 
 const app = express();
 
+//basic routes
 app.use(helmet({
   contentSecurityPolicy: env.NODE_ENV === "production" ? undefined : false,
   crossOriginEmbedderPolicy: env.NODE_ENV === "production",
